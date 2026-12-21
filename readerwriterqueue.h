@@ -612,13 +612,24 @@ private:
 					// Could not allocate a block!
 					return false;
 				}
-				largestBlockSize = newBlockSize;
-
-#if MOODYCAMEL_HAS_EMPLACE
-				new (newBlock->data) T(std::forward<Args>(args)...);
-#else
-				new (newBlock->data) T(std::forward<U>(element));
+#ifdef MOODYCAMEL_EXCEPTIONS_ENABLED
+				try {
 #endif
+#if MOODYCAMEL_HAS_EMPLACE
+					new (newBlock->data) T(std::forward<Args>(args)...);
+#else
+					new (newBlock->data) T(std::forward<U>(element));
+#endif
+#ifdef MOODYCAMEL_EXCEPTIONS_ENABLED
+				} catch (...) {
+					auto rawBlock = newBlock->rawThis;
+					newBlock->~Block();
+					std::free(rawBlock);
+					throw;
+				}
+#endif
+
+				largestBlockSize = newBlockSize;
 				assert(newBlock->front == 0);
 				newBlock->tail = newBlock->localTail = 1;
 

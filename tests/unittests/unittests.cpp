@@ -107,6 +107,9 @@ public:
 		REGISTER_TEST(vector);
 #if MOODYCAMEL_HAS_EMPLACE
 		REGISTER_TEST(emplace);
+#ifdef MOODYCAMEL_EXCEPTIONS_ENABLED
+		REGISTER_TEST(emplace_growth_exception);
+#endif
 		REGISTER_TEST(try_enqueue_fail_workaround);
 		REGISTER_TEST(try_emplace_fail);
 #endif
@@ -708,6 +711,40 @@ public:
 
 		return true;
 	}
+
+#ifdef MOODYCAMEL_EXCEPTIONS_ENABLED
+	bool emplace_growth_exception()
+	{
+		struct ConstructionFailed {};
+		struct Element {
+			explicit Element(int value) : value(value) {
+				if (value < 0) {
+					throw ConstructionFailed();
+				}
+			}
+			int value;
+		};
+
+		ReaderWriterQueue<Element> q(1);
+		ASSERT_OR_FAIL(q.emplace(1));
+		bool threw = false;
+		try {
+			q.emplace(-1);
+		} catch (const ConstructionFailed&) {
+			threw = true;
+		}
+		ASSERT_OR_FAIL(threw);
+		ASSERT_OR_FAIL(q.size_approx() == 1);
+		ASSERT_OR_FAIL(q.emplace(2));
+		ASSERT_OR_FAIL(q.max_capacity() == 4); // 1 original slot plus 3 in the new block
+
+		Element item(0);
+		ASSERT_OR_FAIL(q.try_dequeue(item) && item.value == 1);
+		ASSERT_OR_FAIL(q.try_dequeue(item) && item.value == 2);
+		ASSERT_OR_FAIL(q.size_approx() == 0);
+		return true;
+	}
+#endif
 
 	// This is what you have to do to try_enqueue() a movable type, and demonstrates why try_emplace() is useful
 	bool try_enqueue_fail_workaround()
