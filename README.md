@@ -172,6 +172,20 @@ Then, you can include it from your source code:
 #include <readerwriterqueue/readerwriterqueue.h>
 ```
 
+## Unit tests
+
+From the repository root, use GNU Make and a C++11-capable `g++`:
+
+```
+make -C tests/unittests run
+```
+
+Press Enter to exit. To run without the prompt, build and run separately:
+
+```
+make -C tests/unittests && ./tests/unittests/unittests --disable-prompt
+```
+
 ## Disclaimers
 
 The queue should only be used on platforms where aligned integer and pointer access is atomic; fortunately, that
