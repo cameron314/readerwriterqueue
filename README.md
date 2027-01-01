@@ -59,6 +59,21 @@ front = q.peek();
 assert(front == nullptr);           // Returns nullptr if the queue was empty
 ```
 
+The output of `try_dequeue` doesn't have to be the same type as the queue elements.
+For example, if `Job` has no default constructor but is move-constructible and
+move-assignable, you can use `std::optional` in C++17 (include `<optional>`):
+
+```cpp
+std::optional<Job> job;
+if (q.try_dequeue(job)) {  // q is a ReaderWriterQueue<Job>
+    process(*job);
+}
+```
+
+Check the return value. A reused optional can still hold the previous item when the queue is empty.
+If `Job` is move-constructible but not assignable, the consumer can instead check `peek()` for null,
+move from the pointed-to item and then call `pop()`.
+
 The blocking version has the exact same API, with the addition of `wait_dequeue` and
 `wait_dequeue_timed` methods:
 
